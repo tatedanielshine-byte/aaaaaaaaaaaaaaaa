@@ -1,0 +1,82 @@
+-- =========================================
+-- Geo-Scanner / Geoturtle Ore Miner (ATM10)
+-- Mines all ores, vanilla + modded
+-- =========================================
+
+local turtle = turtle
+
+-- Auto-detect Geo-Scanner
+local sides = {"top", "bottom", "front", "back", "left", "right"}
+local geo = nil
+for _, side in ipairs(sides) do
+    if peripheral.getType(side) == "geo_scanner" then
+        geo = peripheral.wrap(side)
+        print("Using Geo-Scanner on side:", side)
+        break
+    end
+end
+if not geo then
+    error("No Geo-Scanner detected on this turtle! Attach one and try again.")
+end
+
+-- Check if a block is an ore or gem (modded ores included)
+local function is_ore(block)
+    if not block or not block.name then return false end
+    local name = block.name:lower()
+    return name:find("ore") or name:find("gem")
+end
+
+-- Safe dig functions
+local function dig_forward()
+    if turtle.detect() then
+        local ok, block = turtle.inspect()
+        if ok and is_ore(block) then
+            turtle.dig()
+        end
+    end
+end
+
+local function dig_down()
+    if turtle.detectDown() then
+        local ok, block = turtle.inspectDown()
+        if ok and is_ore(block) then
+            turtle.digDown()
+        end
+    end
+end
+
+-- Example 3D mining loop (adjust scan dimensions as needed)
+local scan_x, scan_y, scan_z = 16, 16, 16
+
+for y = 1, scan_y do
+    for z = 1, scan_z do
+        for x = 1, scan_x do
+            dig_forward()
+            if x < scan_x then
+                if turtle.detect() then turtle.dig() end
+                turtle.forward()
+            end
+        end
+
+        if z < scan_z then
+            if z % 2 == 1 then
+                turtle.turnRight()
+                if turtle.detect() then turtle.dig() end
+                turtle.forward()
+                turtle.turnRight()
+            else
+                turtle.turnLeft()
+                if turtle.detect() then turtle.dig() end
+                turtle.forward()
+                turtle.turnLeft()
+            end
+        end
+    end
+
+    if y < scan_y then
+        dig_down()
+        turtle.down()
+    end
+end
+
+print("Mining complete!")
